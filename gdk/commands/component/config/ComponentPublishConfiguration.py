@@ -53,6 +53,17 @@ class ComponentPublishConfiguration(GDKProject):
         if _bucket_args:
             _bucket = _bucket_args
         else:
+            _bucket = self._publish_config.get("bucket", "")
+
+        if not _bucket:
+            raise ValueError("Bucket cannot be empty. Please provide a valid bucket.")
+
+        return _bucket
+        _bucket = ""
+        _bucket_args = self._args.get("bucket")
+        if _bucket_args:
+            _bucket = _bucket_args
+        else:
             _bucket_config = self._publish_config.get("bucket", "")
             if _bucket_config:
                 _bucket = _bucket_config.strip() + "-" + _region + "-" + _account
