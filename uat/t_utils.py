@@ -54,6 +54,7 @@ def clean_up_aws_resources(component_name, component_version, region):
     account_num = get_acc_num(region)
     delete_component(component_name, component_version, region, account_num)
     delete_s3_artifact(region, account_num, component_name, component_version)
+    cancel_deployment_for_component(component_name, region)
 
 
 def delete_s3_artifact(region, account, component_name, component_version):
@@ -79,6 +80,27 @@ def delete_component(name, version, region, account_num):
         print(f"Deleted component {name}-{version} in {region}")
     except Exception as e:
         print(f"Failed to delete the component {name}-{version} in {region}")
+        print(e)
+
+
+def cancel_deployment_for_component(component_name, region):
+    """Cancel any active deployments for a component during cleanup."""
+    try:
+        gg_client = boto3.client("greengrassv2", region_name=region)
+        deployments = gg_client.list_deployments(historyFilter="LATEST_ONLY")
+        for deployment in deployments.get("deployments", []):
+            deployment_id = deployment.get("deploymentId")
+            if deployment_id:
+                try:
+                    detail = gg_client.get_deployment(deploymentId=deployment_id)
+                    components = detail.get("components", {})
+                    if component_name in components:
+                        gg_client.cancel_deployment(deploymentId=deployment_id)
+                        print(f"Cancelled deployment {deployment_id} for {component_name}")
+                except Exception:
+                    pass
+    except Exception as e:
+        print(f"Failed to cancel deployments for {component_name}")
         print(e)
 
 

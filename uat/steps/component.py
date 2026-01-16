@@ -1,4 +1,5 @@
 import ast
+import json
 import os
 import t_utils
 import shutil
@@ -6,7 +7,8 @@ from behave import step
 from pathlib import Path
 from constants import (
     GG_CONFIG_JSON, GG_RECIPE_YAML, GG_BUILD_DIR, GG_BUILD_ZIP_DIR,
-    DEFAULT_AWS_REGION, DEFAULT_S3_BUCKET_PREFIX, DEFAULT_ARTIFACT_AUTHOR
+    DEFAULT_AWS_REGION, DEFAULT_S3_BUCKET_PREFIX, DEFAULT_ARTIFACT_AUTHOR,
+    DEFAULT_DEPLOY_TARGET_ARN
 )
 
 
@@ -123,3 +125,22 @@ def verify_files_in_build_zip_artifact(context, artifact_name):
         assert not unpack_dir.joinpath(file).exists(), f"File {file} found at {unpack_dir}"
     for file in included_files:
         assert unpack_dir.joinpath(file).exists(), f"File {file} not found at {unpack_dir}"
+
+
+@step('we add deploy config with target arn')
+def add_deploy_config(context):
+    cwd = context.cwd if "cwd" in context else os.getcwd()
+    config_file = Path(cwd).joinpath(GG_CONFIG_JSON).resolve()
+    assert config_file.exists(), f"{GG_CONFIG_JSON} does not exist"
+
+    with open(str(config_file), "r") as f:
+        config = json.load(f)
+
+    component_name = context.last_component
+    if "deploy" not in config["component"][component_name]:
+        config["component"][component_name]["deploy"] = {}
+
+    config["component"][component_name]["deploy"]["target_arn"] = DEFAULT_DEPLOY_TARGET_ARN
+
+    with open(str(config_file), "w") as f:
+        json.dump(config, f, indent=4)
