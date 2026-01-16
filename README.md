@@ -95,6 +95,39 @@ Configure AWS CLI with your credentials as shown here - https://docs.aws.amazon.
 
 `gdk component publish`
 
+6. Deploy the component to a target thing or thing group.
+
+First, add the deploy configuration to your `gdk-config.json`:
+```json
+{
+    "component": {
+        "com.example.PythonHelloWorld": {
+            "author": "J. Doe",
+            "version": "NEXT_PATCH",
+            "build": {
+                "build_system": "zip"
+            },
+            "publish": {
+                "bucket": "my-s3-bucket",
+                "region": "us-east-1"
+            },
+            "deploy": {
+                "target_arn": "arn:aws:iot:us-east-1:123456789012:thing/MyGreengrassCore"
+            }
+        }
+    },
+    "gdk_version": "1.0.0"
+}
+```
+
+Then run:
+
+`gdk component deploy`
+
+Or specify the target directly via CLI:
+
+`gdk component deploy --target-arn arn:aws:iot:us-east-1:123456789012:thinggroup/MyGroup`
+
 
 <br />
 
