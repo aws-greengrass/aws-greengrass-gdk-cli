@@ -7,7 +7,6 @@ from botocore.stub import Stubber
 from botocore.exceptions import ClientError
 
 from gdk.commands.component.DeployCommand import DeployCommand
-from gdk.aws_clients.Greengrassv2Client import Greengrassv2Client
 from gdk.common.config.GDKProject import GDKProject
 
 

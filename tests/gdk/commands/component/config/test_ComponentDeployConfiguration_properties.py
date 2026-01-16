@@ -64,10 +64,10 @@ class PropertyTestBase(TestCase):
 class TestProperty2TargetArnValidation(TestCase):
     """
     Property 2: Target ARN Validation
-    
+
     For any string input, the validate_target_arn function SHALL return True
     if and only if the string matches the IoT thing or thing group ARN pattern.
-    
+
     **Validates: Requirements 2.4**
     """
 
@@ -95,12 +95,12 @@ class TestProperty2TargetArnValidation(TestCase):
 class TestProperty1CliArgumentPrecedence(TestCase):
     """
     Property 1: CLI Argument Precedence
-    
+
     For any CLI argument (target-arn, component-version, deployment-name) and any
     corresponding config file value, when the CLI argument is provided with a non-None
     value, the configuration object SHALL use the CLI argument value instead of the
     config file value.
-    
+
     **Validates: Requirements 2.1, 3.1, 4.1**
     """
 

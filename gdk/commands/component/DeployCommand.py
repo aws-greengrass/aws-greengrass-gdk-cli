@@ -33,7 +33,7 @@ class DeployCommand(Command):
         except ValueError as e:
             logging.error("Configuration error: %s", str(e))
             raise
-        except Exception as e:
+        except Exception:
             logging.error(
                 "Failed to deploy component '%s' version '%s' to target '%s'.",
                 self.project_config.component_name,

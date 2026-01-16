@@ -1,5 +1,4 @@
 """Integration tests for the deploy command CLI dispatch."""
-import pytest
 import gdk.CLIParser as CLIParser
 import gdk.common.parse_args_actions as parse_args_actions
 

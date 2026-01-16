@@ -4,7 +4,7 @@ These tests validate universal properties across randomly generated inputs.
 """
 from pathlib import Path
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 import pytest
 from hypothesis import given, strategies as st, settings
 import boto3
@@ -18,10 +18,10 @@ from gdk.common.config.GDKProject import GDKProject
 class TestProperty6ErrorMessagePreservation(TestCase):
     """
     Property 6: Error Message Preservation
-    
+
     For any AWS API error raised during deployment, the error message logged
     by DeployCommand SHALL contain the original AWS error message string.
-    
+
     **Validates: Requirements 10.4**
     """
 
@@ -34,7 +34,7 @@ class TestProperty6ErrorMessagePreservation(TestCase):
         )
 
         self.gg_client = boto3.client("greengrassv2", region_name="us-west-2")
-        
+
         # Mock STS client
         mock_sts = Mock()
         mock_sts.get_caller_identity.return_value = {"Account": "123456789012"}

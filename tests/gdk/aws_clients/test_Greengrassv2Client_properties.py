@@ -3,7 +3,7 @@
 These tests validate universal properties across randomly generated inputs.
 """
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 import pytest
 from hypothesis import given, strategies as st, settings
 import boto3
@@ -49,14 +49,14 @@ valid_deployment_name = st.text(
 class TestProperty4ApiParameterConstruction(TestCase):
     """
     Property 4: API Parameter Construction
-    
+
     For any valid ComponentDeployConfiguration, the create_deployment method SHALL
     produce API parameters containing:
     - targetArn equal to the configured target ARN
     - components dictionary with the component name as key and version as nested value
     - deploymentName if and only if a deployment name is configured
     - deploymentPolicies if and only if policies are configured
-    
+
     **Validates: Requirements 6.1, 7.1**
     """
 
