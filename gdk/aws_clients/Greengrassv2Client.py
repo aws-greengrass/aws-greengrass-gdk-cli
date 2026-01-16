@@ -47,3 +47,54 @@ class Greengrassv2Client:
             except Exception:
                 logging.error("Failed to create a private version of the component using the recipe at '%s'.", file_path)
                 raise
+
+    def create_deployment(
+        self,
+        target_arn: str,
+        component_name: str,
+        component_version: str,
+        deployment_name: str = None,
+        deployment_policies: dict = None,
+    ) -> dict:
+        """
+        Create a Greengrass deployment to the specified target.
+
+        Returns CreateDeployment API response containing deploymentId.
+        """
+        params = {
+            "targetArn": target_arn,
+            "components": {
+                component_name: {"componentVersion": component_version}
+            },
+        }
+
+        if deployment_name:
+            params["deploymentName"] = deployment_name
+
+        if deployment_policies:
+            params["deploymentPolicies"] = deployment_policies
+
+        try:
+            response = self.client.create_deployment(**params)
+            logging.debug("CreateDeployment response: %s", response)
+            return response
+        except Exception:
+            logging.error(
+                "Failed to create deployment for component '%s' to target '%s'.",
+                component_name,
+                target_arn,
+            )
+            raise
+
+    def component_version_exists(self, component_version_arn: str) -> bool:
+        """
+        Check if a specific component version exists in the account.
+        """
+        try:
+            self.client.get_component(arn=component_version_arn)
+            return True
+        except self.client.exceptions.ResourceNotFoundException:
+            return False
+        except Exception:
+            logging.error("Error checking component version: %s", component_version_arn)
+            raise

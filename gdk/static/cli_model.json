@@ -122,6 +122,32 @@
                                 "repository"
                             ]
                         ]
+                    },
+                    "deploy": {
+                        "help": "Deploy a GreengrassV2 component to a target core device or thing group.",
+                        "arguments": {
+                            "target_arn": {
+                                "name": [
+                                    "-t",
+                                    "--target-arn"
+                                ],
+                                "help": "ARN of the target IoT thing or thing group. Overrides gdk-config.json."
+                            },
+                            "deployment_name": {
+                                "name": [
+                                    "-n",
+                                    "--deployment-name"
+                                ],
+                                "help": "Optional name for the deployment."
+                            },
+                            "component_version": {
+                                "name": [
+                                    "-cv",
+                                    "--component-version"
+                                ],
+                                "help": "Component version to deploy. Defaults to version in gdk-config.json."
+                            }
+                        }
                     }
                 },
                 "help": "Initialize, build and publish GreengrassV2 components using this command."

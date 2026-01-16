@@ -138,6 +138,53 @@
                             "required": [
                                 "bucket"
                             ]
+                        },
+                        "deploy": {
+                            "type": "object",
+                            "description": "Configuration used with the deploy command of the cli.",
+                            "properties": {
+                                "target_arn": {
+                                    "description": "ARN of the IoT thing or thing group to deploy to.",
+                                    "type": "string",
+                                    "pattern": "^arn:(aws|aws-cn|aws-us-gov):iot:[a-z0-9-]+:[0-9]+:(thing|thinggroup)/.+"
+                                },
+                                "deployment_name": {
+                                    "description": "Optional name for the deployment.",
+                                    "type": "string"
+                                },
+                                "deployment_policies": {
+                                    "type": "object",
+                                    "description": "Deployment policies for failure handling and component updates.",
+                                    "properties": {
+                                        "failure_handling_policy": {
+                                            "type": "string",
+                                            "enum": [
+                                                "ROLLBACK",
+                                                "DO_NOTHING"
+                                            ]
+                                        },
+                                        "component_update_policy": {
+                                            "type": "object",
+                                            "properties": {
+                                                "timeout_in_seconds": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "action": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "NOTIFY_COMPONENTS",
+                                                        "SKIP_NOTIFY_COMPONENTS"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "target_arn"
+                            ]
                         }
                     },
                     "required": [
