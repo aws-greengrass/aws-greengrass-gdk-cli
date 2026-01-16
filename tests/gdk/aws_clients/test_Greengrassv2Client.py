@@ -76,3 +76,110 @@ class Greengrassv2ClientTest(TestCase):
             assert "An error occurred (400) when calling the CreateComponentVersion operation" in e.value.args[0]
 
         self.mock_ggv2_client.assert_no_pending_responses()
+
+    def test_create_deployment_success(self):
+        """Test successful deployment creation."""
+        ggv2 = Greengrassv2Client("region")
+        response = {"deploymentId": "deploy-123", "iotJobId": "job-123"}
+        expected_params = {
+            "targetArn": "arn:aws:iot:us-west-2:123456789012:thing/MyThing",
+            "components": {"MyComponent": {"componentVersion": "1.0.0"}}
+        }
+        self.mock_ggv2_client.add_response("create_deployment", response, expected_params)
+
+        result = ggv2.create_deployment(
+            target_arn="arn:aws:iot:us-west-2:123456789012:thing/MyThing",
+            component_name="MyComponent",
+            component_version="1.0.0"
+        )
+
+        assert result["deploymentId"] == "deploy-123"
+        self.mock_ggv2_client.assert_no_pending_responses()
+
+    def test_create_deployment_with_name(self):
+        """Test deployment creation with deployment name."""
+        ggv2 = Greengrassv2Client("region")
+        response = {"deploymentId": "deploy-456"}
+        expected_params = {
+            "targetArn": "arn:aws:iot:us-west-2:123456789012:thinggroup/MyGroup",
+            "components": {"MyComponent": {"componentVersion": "2.0.0"}},
+            "deploymentName": "TestDeployment"
+        }
+        self.mock_ggv2_client.add_response("create_deployment", response, expected_params)
+
+        result = ggv2.create_deployment(
+            target_arn="arn:aws:iot:us-west-2:123456789012:thinggroup/MyGroup",
+            component_name="MyComponent",
+            component_version="2.0.0",
+            deployment_name="TestDeployment"
+        )
+
+        assert result["deploymentId"] == "deploy-456"
+        self.mock_ggv2_client.assert_no_pending_responses()
+
+    def test_create_deployment_with_policies(self):
+        """Test deployment creation with deployment policies."""
+        ggv2 = Greengrassv2Client("region")
+        response = {"deploymentId": "deploy-789"}
+        policies = {
+            "failureHandlingPolicy": "ROLLBACK",
+            "componentUpdatePolicy": {"timeoutInSeconds": 60}
+        }
+        expected_params = {
+            "targetArn": "arn:aws:iot:us-west-2:123456789012:thing/MyThing",
+            "components": {"MyComponent": {"componentVersion": "1.0.0"}},
+            "deploymentPolicies": policies
+        }
+        self.mock_ggv2_client.add_response("create_deployment", response, expected_params)
+
+        result = ggv2.create_deployment(
+            target_arn="arn:aws:iot:us-west-2:123456789012:thing/MyThing",
+            component_name="MyComponent",
+            component_version="1.0.0",
+            deployment_policies=policies
+        )
+
+        assert result["deploymentId"] == "deploy-789"
+        self.mock_ggv2_client.assert_no_pending_responses()
+
+    def test_create_deployment_error(self):
+        """Test deployment creation error handling."""
+        ggv2 = Greengrassv2Client("region")
+        self.mock_ggv2_client.add_client_error(
+            "create_deployment",
+            service_error_code="ResourceNotFoundException"
+        )
+
+        with pytest.raises(Exception) as e:
+            ggv2.create_deployment(
+                target_arn="arn:aws:iot:us-west-2:123456789012:thing/NonExistent",
+                component_name="MyComponent",
+                component_version="1.0.0"
+            )
+        assert "ResourceNotFoundException" in str(e.value)
+
+    def test_component_version_exists_true(self):
+        """Test component version exists returns True."""
+        ggv2 = Greengrassv2Client("region")
+        component_arn = "arn:aws:greengrass:us-west-2:123456789012:components:MyComponent:versions:1.0.0"
+        self.mock_ggv2_client.add_response(
+            "get_component",
+            {"recipeOutputFormat": "JSON", "recipe": b'{}', "tags": {}},
+            {"arn": component_arn}
+        )
+
+        result = ggv2.component_version_exists(component_arn)
+        assert result is True
+        self.mock_ggv2_client.assert_no_pending_responses()
+
+    def test_component_version_exists_false(self):
+        """Test component version exists returns False when not found."""
+        ggv2 = Greengrassv2Client("region")
+        component_arn = "arn:aws:greengrass:us-west-2:123456789012:components:MyComponent:versions:1.0.0"
+        self.mock_ggv2_client.add_client_error(
+            "get_component",
+            service_error_code="ResourceNotFoundException"
+        )
+
+        result = ggv2.component_version_exists(component_arn)
+        assert result is False
