@@ -15,7 +15,7 @@ jobs:
       max-parallel: 6
       matrix:
         gdk-version: [ HEAD, v1.6.2, v1.6.1]
-        python-version: [ '3.12' ]
+        python-version: [ '3.11' ]
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     permissions:

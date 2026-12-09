@@ -20,7 +20,7 @@ jobs:
   build:
     strategy:
       matrix:
-        python-version: [ '3.12' ]
+        python-version: [ '3.11' ]
         os: [ windows-latest, ubuntu-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
     permissions:
