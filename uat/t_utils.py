@@ -41,11 +41,15 @@ def update_config_build_options(config_file, component_name, build_options):
 def replace_uri_in_recipe(recipe_file, os_type, uri_search, uri_replace):
     with open(str(recipe_file), "r") as f:
         recipe = yaml.safe_load(f.read())
-        for i in range(0, len(recipe["Manifests"])):
-            if recipe["Manifests"][i]["Platform"]["os"] == os_type:
-                for j in range(0, len(recipe["Manifests"][i]["Artifacts"])):
-                    uri = recipe["Manifests"][i]["Artifacts"][j]["URI"]
-                    recipe["Manifests"][i]["Artifacts"][j]["URI"] = uri.replace(uri_search, uri_replace, 1)
+    for manifest in recipe.get("Manifests", []):
+        if manifest.get("Platform", {}).get("os") != os_type:
+            continue
+        for artifact in manifest.get("Artifacts", []):
+            # Greengrass recipe keys are case-insensitive; templates use "Uri"
+            uri_key = next((k for k in artifact if k.lower() == "uri"), None)
+            if uri_key is None:
+                continue
+            artifact[uri_key] = artifact[uri_key].replace(uri_search, uri_replace, 1)
     with open(str(recipe_file), "w") as f:
         f.write(yaml.dump(recipe))
 
