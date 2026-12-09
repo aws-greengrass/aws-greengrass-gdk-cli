@@ -16,7 +16,7 @@ jobs:
       matrix:
         gdk-version: [ HEAD, v1.6.2, v1.6.1]
         python-version: [3.7, 3.8, 3.x]
-        os: [windows-latest, ubuntu-22.04, macos-13]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     permissions:
       id-token: write

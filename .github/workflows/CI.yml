@@ -21,7 +21,7 @@ jobs:
     strategy:
       matrix:
         python-version: [ 3.7 ]
-        os: [ windows-latest, ubuntu-22.04, macos-13 ]
+        os: [ windows-latest, ubuntu-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
     permissions:
       id-token: write
@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
       - name: Validate commit messages
         uses: wagoid/commitlint-github-action@v5
-        if: matrix.os == 'ubuntu-22.04'
+        if: matrix.os == 'ubuntu-latest'
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
