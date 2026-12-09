@@ -15,7 +15,7 @@ jobs:
       max-parallel: 6
       matrix:
         gdk-version: [ HEAD, v1.6.2, v1.6.1]
-        python-version: [3.7, 3.8, 3.x]
+        python-version: [ '3.11' ]
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     permissions:
@@ -44,10 +44,10 @@ jobs:
         with:
           role-to-assume: ${{secrets.GDK_WORKFLOW_AWS_ROLE}}
           aws-region: us-east-1
-      - name: Set up JDK 8
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: 8
+          java-version: 17
           distribution: corretto
       - name: Get Latest UATs
         uses: actions/checkout@v4

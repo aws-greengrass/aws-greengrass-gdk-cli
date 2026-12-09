@@ -20,7 +20,7 @@ jobs:
   build:
     strategy:
       matrix:
-        python-version: [ 3.7 ]
+        python-version: [ '3.11' ]
         os: [ windows-latest, ubuntu-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
     permissions:
@@ -74,10 +74,10 @@ jobs:
           role-to-assume: ${{secrets.GDK_WORKFLOW_AWS_ROLE}}
           aws-region: us-east-1
         if: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push'}}
-      - name: Set up JDK 8
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: 8
+          java-version: 17
           distribution: corretto
         if: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push'}}
       - name: Run UATs with code coverage
