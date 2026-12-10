@@ -9,7 +9,8 @@ from packaging.version import parse as version_parser
 from t_setup import GdkProcess, GdkInstrumentedProcess
 from steps.constants import (
     GG_BUILD_DIR,
-    DEFAULT_AWS_REGION
+    DEFAULT_AWS_REGION,
+    DEFAULT_S3_BUCKET_PREFIX,
 )
 
 # ------------------------------------------------------------------------
@@ -155,5 +156,8 @@ def after_scenario(context, scenario):
             cwd = context.cwd if "cwd" in context else os.getcwd()
             recipes_path = Path(cwd).joinpath(GG_BUILD_DIR).joinpath("recipes").resolve()
             t_utils.clean_up_aws_resources(
-                component_name, t_utils.get_version_created(recipes_path, component_name), DEFAULT_AWS_REGION
+                component_name,
+                t_utils.get_version_created(recipes_path, component_name),
+                DEFAULT_AWS_REGION,
+                DEFAULT_S3_BUCKET_PREFIX,
             )

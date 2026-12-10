@@ -14,7 +14,7 @@ class PublishCommand(Command):
         super().__init__(command_args, "publish")
 
         self.project_config = ComponentPublishConfiguration(command_args)
-        self.s3_client = S3Client(self.project_config.region)
+        self.s3_client = S3Client(self.project_config.region, self.project_config.expected_bucket_owner)
         self.greengrass_client = Greengrassv2Client(self.project_config.region)
 
     def run(self):

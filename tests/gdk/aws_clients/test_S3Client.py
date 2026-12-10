@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest import TestCase
 from unittest.mock import call
 
@@ -128,6 +129,77 @@ class S3ClientTest(TestCase):
         with pytest.raises(Exception) as e:
             s3_client_utils.valid_bucket_for_artifacts_exists(bucket, region)
         assert "An error occurred (400) when calling the GetBucketLocation operation: {'Bucket': 'bucket'}" in e.value.args[0]
+
+    def test_GIVEN_expected_bucket_owner_WHEN_check_existence_THEN_assert_bucket_ownership(self):
+        region = "us-west-2"
+        s3_client_utils = S3Client(region, "123456789012")
+
+        self.s3_client_stub.add_response(
+            "get_bucket_location",
+            {"LocationConstraint": region},
+            {"Bucket": "bucket", "ExpectedBucketOwner": "123456789012"},
+        )
+        assert s3_client_utils.valid_bucket_for_artifacts_exists("bucket", region)
+        assert self.s3_client_stub.assert_no_pending_responses
+
+    def test_GIVEN_bucket_owned_by_another_account_WHEN_check_existence_THEN_raise_exception(self):
+        region = "us-west-2"
+        expected_owner = "123456789012"
+        s3_client_utils = S3Client(region, expected_owner)
+        mock_logging_error = self.mocker.patch("logging.error")
+
+        self.s3_client_stub.add_client_error(
+            "get_bucket_location",
+            "AccessDenied",
+            expected_params={"Bucket": "bucket", "ExpectedBucketOwner": expected_owner},
+        )
+        with pytest.raises(Exception) as e:
+            s3_client_utils.valid_bucket_for_artifacts_exists("bucket", region)
+        assert "An error occurred (AccessDenied) when calling the GetBucketLocation" in str(e.value.args[0])
+        mock_logging_error.assert_called_once_with(
+            (
+                "Could not verify that bucket '%s' is owned by AWS account '%s'. Ensure the account owns the bucket"
+                " and permits s3:GetBucketLocation."
+            ),
+            "bucket",
+            expected_owner,
+        )
+        assert self.s3_client_stub.assert_no_pending_responses
+
+    def test_GIVEN_expected_bucket_owner_WHEN_upload_artifact_THEN_assert_bucket_ownership(self):
+        s3_client_utils = S3Client("region", "123456789012")
+        mock_upload_file = self.mocker.patch.object(self.client, "upload_file", return_value=None)
+
+        s3_client_utils.upload_artifact(Path("a.py"), "bucket", "key", {"Metadata": {"key": "value"}})
+
+        assert mock_upload_file.call_args_list == [
+            call(
+                str(Path("a.py").resolve()),
+                "bucket",
+                "key",
+                ExtraArgs={"Metadata": {"key": "value"}, "ExpectedBucketOwner": "123456789012"},
+            )
+        ]
+
+    def test_GIVEN_no_expected_bucket_owner_WHEN_upload_artifact_THEN_upload_without_bucket_ownership(self):
+        s3_client_utils = S3Client("region")
+        mock_upload_file = self.mocker.patch.object(self.client, "upload_file", return_value=None)
+
+        s3_client_utils.upload_artifact(Path("a.py"), "bucket", "key", {})
+
+        assert mock_upload_file.call_args_list == [call(str(Path("a.py").resolve()), "bucket", "key", ExtraArgs={})]
+
+    def test_GIVEN_conflicting_owner_in_upload_args_WHEN_upload_artifact_THEN_enforce_trusted_owner(self):
+        s3_client_utils = S3Client("region", "123456789012")
+        mock_upload_file = self.mocker.patch.object(self.client, "upload_file", return_value=None)
+        extra_args = {"ExpectedBucketOwner": "210987654321"}
+
+        s3_client_utils.upload_artifact(Path("a.py"), "bucket", "key", extra_args)
+
+        assert mock_upload_file.call_args_list == [
+            call(str(Path("a.py").resolve()), "bucket", "key", ExtraArgs={"ExpectedBucketOwner": "123456789012"})
+        ]
+        assert extra_args == {"ExpectedBucketOwner": "210987654321"}
 
     def test_GIVEN_s3_artifact_exists_WHEN_check_for_existence_THEN_return_true(self):
         bucket = "bucket"

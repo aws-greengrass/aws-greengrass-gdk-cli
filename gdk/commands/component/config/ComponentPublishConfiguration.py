@@ -17,7 +17,12 @@ class ComponentPublishConfiguration(GDKProject):
         self.options = self._get_options()
         self.account_num = self.get_account_number()
         self.region = self._get_region()
+        self._bucket_name_derived = False
         self.bucket = self._get_bucket(self.region, self.account_num)
+        # Name of the derived bucket is predictable as it's composed of the account number and the region. So, assert
+        # that the bucket is owned by this account before using it for the component artifacts. Buckets explicitly
+        # named by the customer are used as provided - they may intentionally belong to another account.
+        self.expected_bucket_owner = self.account_num if self._bucket_name_derived else None
         self.component_version = self.get_component_version(self.region)
         self.publisher = self.component_config.get("author", "")
         self.publish_recipe_file = self.gg_build_recipes_dir.joinpath(
@@ -56,6 +61,7 @@ class ComponentPublishConfiguration(GDKProject):
             _bucket_config = self._publish_config.get("bucket", "")
             if _bucket_config:
                 _bucket = _bucket_config.strip() + "-" + _region + "-" + _account
+                self._bucket_name_derived = True
 
         if not _bucket:
             raise ValueError("Bucket cannot be empty. Please provide a valid bucket.")
