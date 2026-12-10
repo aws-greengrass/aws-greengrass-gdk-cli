@@ -53,7 +53,12 @@ def setup_project_from_s3(context, name):
     unique_file_path = Path(cwd).joinpath(unique_file).resolve()
 
     s3_client = context.s3_client if "s3_client" in context else t_utils.create_s3_client(DEFAULT_AWS_REGION)
-    s3_client.download_file(bucket, file, str(unique_file_path))
+    s3_client.download_file(
+        bucket,
+        file,
+        str(unique_file_path),
+        ExtraArgs={"ExpectedBucketOwner": aws_account},
+    )
     assert unique_file_path.exists(), f"Couldn't find the downloaded {file} at {unique_file_path}"
 
     # unpack zip file

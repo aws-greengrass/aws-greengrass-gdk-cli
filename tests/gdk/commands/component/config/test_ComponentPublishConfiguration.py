@@ -48,6 +48,25 @@ class ComponentPublishConfigurationTest(TestCase):
         assert pconfig.publisher == "author"
         assert pconfig.component_version == "1.0.0"
         assert pconfig.bucket == "default-us-east-1-123456789012"
+        assert pconfig.expected_bucket_owner == "123456789012"
+
+    def test_GIVEN_derived_bucket_name_WHEN_read_publish_config_THEN_expect_this_account_to_own_the_bucket(self):
+        self.gg_client_stub.add_response(
+            "list_component_versions",
+            {"componentVersions": []},
+        )
+        pconfig = ComponentPublishConfiguration({})
+        assert pconfig.bucket == "default-us-east-1-123456789012"
+        assert pconfig.expected_bucket_owner == "123456789012"
+
+    def test_GIVEN_bucket_name_in_args_WHEN_read_publish_config_THEN_do_not_expect_a_bucket_owner(self):
+        self.gg_client_stub.add_response(
+            "list_component_versions",
+            {"componentVersions": []},
+        )
+        pconfig = ComponentPublishConfiguration({"bucket": "my-bucket"})
+        assert pconfig.bucket == "my-bucket"
+        assert pconfig.expected_bucket_owner is None
 
     def test_GIVEN_NEXT_PATCH_for_version_with_no_previous_versions_WHEN_get_next_version_THEN_get_fallback_version(self):
         conf = config()

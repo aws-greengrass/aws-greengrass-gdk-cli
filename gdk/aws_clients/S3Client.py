@@ -9,9 +9,17 @@ class S3Client:
     S3 client wrapper
     """
 
-    def __init__(self, _region):
+    def __init__(self, _region, _expected_bucket_owner=None):
+        """
+        Parameters
+        ----------
+            _region(string): Region of the s3 client.
+            _expected_bucket_owner(string): AWS account id that must own the artifacts bucket. Set only when the CLI
+                derives the predictable bucket name, so a bucket created by someone else is never used.
+        """
         self.s3_client = boto3.client("s3", region_name=_region)
         self._region = _region
+        self._owner_args = {"ExpectedBucketOwner": _expected_bucket_owner} if _expected_bucket_owner else {}
 
     def create_bucket(self, bucket):
         """
@@ -57,7 +65,12 @@ class S3Client:
 
         """
         try:
-            self.s3_client.upload_file(str(artifact_path.resolve()), bucket, s3_key_path, ExtraArgs=extra_args)
+            self.s3_client.upload_file(
+                str(artifact_path.resolve()),
+                bucket,
+                s3_key_path,
+                ExtraArgs={**(extra_args or {}), **self._owner_args},
+            )
         except Exception:
             logging.error("Failed to upload artifacts to s3 during")
             raise
@@ -65,7 +78,7 @@ class S3Client:
     def valid_bucket_for_artifacts_exists(self, bucket, region) -> bool:
         location_constraint = None if region == "us-east-1" else region
         try:
-            response = self.s3_client.get_bucket_location(Bucket=bucket)
+            response = self.s3_client.get_bucket_location(Bucket=bucket, **self._owner_args)
             if response["LocationConstraint"] == location_constraint:
                 return True
             raise Exception(
@@ -78,13 +91,23 @@ class S3Client:
                 logging.error("Could not verify if the bucket '%s' exists in the region '%s'.", bucket, region)
                 raise
             elif error_code == "AccessDenied":
-                logging.error(
-                    (
-                        "Bucket '%s' already exists and is not owned by you. Please provide a different name for the"
-                        " bucket in the configuration."
-                    ),
-                    bucket,
-                )
+                if self._owner_args:
+                    logging.error(
+                        (
+                            "Could not verify that bucket '%s' is owned by AWS account '%s'. Ensure the account owns"
+                            " the bucket and permits s3:GetBucketLocation."
+                        ),
+                        bucket,
+                        self._owner_args["ExpectedBucketOwner"],
+                    )
+                else:
+                    logging.error(
+                        (
+                            "Could not access bucket '%s'. Ensure your credentials permit s3:GetBucketLocation and"
+                            " that the bucket policy grants access."
+                        ),
+                        bucket,
+                    )
                 raise
             return False
         except Exception:

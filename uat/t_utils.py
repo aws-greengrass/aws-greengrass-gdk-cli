@@ -54,22 +54,24 @@ def replace_uri_in_recipe(recipe_file, os_type, uri_search, uri_replace):
         f.write(yaml.dump(recipe))
 
 
-def clean_up_aws_resources(component_name, component_version, region):
+def clean_up_aws_resources(component_name, component_version, region, bucket_prefix):
     account_num = get_acc_num(region)
     delete_component(component_name, component_version, region, account_num)
-    delete_s3_artifact(region, account_num, component_name, component_version)
+    delete_s3_artifact(region, account_num, bucket_prefix, component_name, component_version)
 
 
-def delete_s3_artifact(region, account, component_name, component_version):
+def delete_s3_artifact(region, account, bucket_prefix, component_name, component_version):
     s3_client = create_s3_client(region)
     try:
-        bucket = f"gdk-cli-uat-{region}-{account}"
-        res = s3_client.list_objects(Bucket=bucket)
+        bucket = f"{bucket_prefix}-{region}-{account}"
+        # Name of this bucket is derived and hence predictable. Assert its ownership so that the tests never read from
+        # or write to a bucket of the same name created by someone else.
+        res = s3_client.list_objects(Bucket=bucket, ExpectedBucketOwner=account)
         if "Contents" not in res:
             return
         for f in res["Contents"]:
             if f"{component_name}/{component_version}" in f["Key"]:
-                s3_client.delete_object(Bucket=bucket, Key=f["Key"])
+                s3_client.delete_object(Bucket=bucket, Key=f["Key"], ExpectedBucketOwner=account)
     except Exception as e:
         print(f"Failed to delete s3 objects from bucket - {bucket}")
         print(e)

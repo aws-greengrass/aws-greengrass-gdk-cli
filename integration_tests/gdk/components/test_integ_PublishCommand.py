@@ -9,6 +9,7 @@ from unittest import TestCase
 import os
 import shutil
 from gdk.common.CaseInsensitive import CaseInsensitiveRecipeFile
+from botocore.exceptions import ClientError
 from botocore.stub import Stubber, ANY
 
 from unittest.mock import Mock
@@ -137,6 +138,48 @@ class ComponentPublishCommandIntegTest(TestCase):
             "abc/2.0.0/hello_world.py",
             ExtraArgs={"ACL": "ABC"},
         )
+
+    def test_GIVEN_derived_bucket_owner_mismatch_WHEN_publish_THEN_stop_before_upload_and_component_creation(self):
+        self.zip_test_data()
+        self.tmpdir.joinpath("greengrass-build/artifacts/abc/2.0.0/").mkdir(parents=True, exist_ok=True)
+        self.tmpdir.joinpath("greengrass-build/artifacts/abc/2.0.0/hello_world.py").touch()
+        self.mocker.patch(
+            "gdk.common.configuration.get_configuration",
+            return_value={
+                "component": {
+                    "abc": {
+                        "author": "author",
+                        "version": "2.0.0",
+                        "build": {"build_system": "zip"},
+                        "publish": {"bucket": "default", "region": "us-west-2"},
+                    }
+                }
+            },
+        )
+        account_num = "123456789012"
+        bucket = f"default-us-west-2-{account_num}"
+        self.sts_client_stub.add_response("get_caller_identity", {"Account": account_num}, {})
+        owner_mismatch = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}},
+            "GetBucketLocation",
+        )
+        mock_get_bucket_location = self.mocker.patch.object(
+            self.s3_client,
+            "get_bucket_location",
+            side_effect=owner_mismatch,
+        )
+        mock_create_bucket = self.mocker.patch.object(self.s3_client, "create_bucket")
+        mock_upload_file = self.mocker.patch.object(self.s3_client, "upload_file")
+        mock_create_component = self.mocker.patch.object(self.gg_client, "create_component_version")
+
+        with pytest.raises(ClientError) as error:
+            PublishCommand({}).run()
+
+        assert error.value.response["Error"]["Code"] == "AccessDenied"
+        mock_get_bucket_location.assert_called_once_with(Bucket=bucket, ExpectedBucketOwner=account_num)
+        mock_create_bucket.assert_not_called()
+        mock_upload_file.assert_not_called()
+        mock_create_component.assert_not_called()
 
     def test_GIVEN_component_does_not_exist_WHEN_publish_with_NEXT_PATCH_THEN_create_1_0_0_component(self):
         self.zip_test_data()
